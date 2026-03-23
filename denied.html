@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ACCESS DENIED</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    body { overflow: hidden; margin: 0; }
+    .result-page { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; position: relative; z-index: 10; padding: 2rem; }
+    .result-badge { font-size: clamp(2.5rem, 7vw, 5.5rem); font-family: 'Georgia', serif; font-weight: 900; color: #FF0000; text-shadow: 0 0 40px #FF0000, 4px 4px 0 #000; letter-spacing: 4px; text-transform: uppercase; animation: flickerRed 0.8s ease-in-out infinite alternate, slideDown 0.6s ease-out; line-height: 1.1; margin-bottom: 1rem; }
+    .result-subtitle { font-size: clamp(1.1rem, 2.5vw, 1.8rem); color: #FFD700; font-family: 'Georgia', serif; font-style: italic; font-weight: 700; text-shadow: 2px 2px 8px #000; margin-bottom: 2rem; animation: slideDown 1s ease-out 0.3s both; }
+    .result-img-wrap { animation: shakeImg 0.5s ease-out 0.8s both; }
+    .result-img { max-height: 45vh; max-width: 80vw; object-fit: contain; border: 4px solid #FF0000; border-radius: 8px; box-shadow: 0 0 40px rgba(255,0,0,0.6); }
+    .retry-btn { margin-top: 2rem; padding: 1rem 2.5rem; font-size: 1.1rem; font-family: 'Georgia', serif; font-weight: 700; background: linear-gradient(135deg, #3C3B6E, #B22234); color: #FFD700; border: 3px solid #FFD700; border-radius: 4px; cursor: pointer; text-transform: uppercase; letter-spacing: 2px; transition: all 0.2s; text-decoration: none; display: inline-block; animation: slideDown 1s ease-out 1s both; }
+    .retry-btn:hover { background: linear-gradient(135deg, #FFD700, #FF4500); color: #000; transform: scale(1.05); }
+    @keyframes flickerRed { from { opacity: 1; text-shadow: 0 0 20px #FF0000, 4px 4px 0 #000; } to { opacity: 0.75; text-shadow: 0 0 80px #FF0000, 4px 4px 0 #000; } }
+    @keyframes slideDown { from { opacity: 0; transform: translateY(-60px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes shakeImg { 0%,100%{transform:translateX(0);} 20%{transform:translateX(-15px);} 40%{transform:translateX(15px);} 60%{transform:translateX(-10px);} 80%{transform:translateX(10px);} }
+  </style>
+</head>
+<body>
+  <canvas id="alarmCanvas" style="position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;"></canvas>
+  <div class="scanlines"></div>
+
+  <div class="result-page">
+    <div class="result-badge">🚫 ACCESS DENIED 🚫</div>
+    <div class="result-subtitle">No good — get out!</div>
+    <div class="result-img-wrap">
+      <img src="trumpgetout.png" alt="Access Denied" class="result-img" />
+    </div>
+
+  </div>
+
+  <audio id="bg-music" src="anthem.mp3" loop></audio>
+  <script>
+    const music = document.getElementById("bg-music");
+    const saved = sessionStorage.getItem("musicTime");
+    if (saved) music.currentTime = parseFloat(saved);
+    music.play().catch(() => { document.addEventListener("click", () => music.play(), { once: true }); });
+    setInterval(() => { if (!music.paused) sessionStorage.setItem("musicTime", music.currentTime); }, 500);
+
+    const canvas = document.getElementById('alarmCanvas');
+    const ctx = canvas.getContext('2d');
+    let t = 0;
+
+    function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    resize();
+    window.addEventListener('resize', resize);
+
+    function drawSoldier(x, y, scale, facing) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(facing * scale, scale);
+      ctx.fillStyle = 'rgba(0,0,0,0.9)';
+      ctx.fillRect(-8, -8, 7, 10);
+      ctx.fillRect(3, -8, 7, 10);
+      ctx.fillRect(-7, -28, 6, 22);
+      ctx.fillRect(3, -28, 6, 22);
+      ctx.fillRect(-9, -55, 18, 28);
+      ctx.beginPath();
+      ctx.ellipse(0, -70, 12, 8, 0, Math.PI, 0);
+      ctx.fill();
+      ctx.fillRect(-12, -66, 24, 8);
+      ctx.beginPath();
+      ctx.arc(0, -62, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(9, -54, 5, 20);
+      ctx.fillRect(12, -70, 4, 35);
+      ctx.fillRect(13, -78, 3, 14);
+      ctx.fillRect(10, -42, 10, 5);
+      ctx.fillRect(-14, -52, 5, 18);
+      ctx.restore();
+    }
+
+    function drawTank(x, y, scale, facing) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(facing * scale, scale);
+      ctx.fillStyle = 'rgba(0,0,0,0.9)';
+      ctx.beginPath();
+      ctx.roundRect(-45, -12, 90, 18, 6);
+      ctx.fill();
+      ctx.fillRect(-38, -28, 76, 18);
+      ctx.beginPath();
+      ctx.roundRect(-20, -44, 40, 18, 4);
+      ctx.fill();
+      ctx.fillRect(18, -40, 38, 6);
+      ctx.beginPath();
+      ctx.arc(-5, -44, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function animate() {
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const pulse = (Math.sin(t * 3) + 1) / 2;
+      const r = Math.floor(40 + pulse * 80);
+      ctx.fillStyle = `rgb(${r},0,0)`;
+      ctx.fillRect(0, 0, W, H);
+
+      const sirens = [
+        { x: W * 0.2, y: H * 0.45, phase: t * 2 },
+        { x: W * 0.8, y: H * 0.45, phase: t * 2 + Math.PI }
+      ];
+
+      sirens.forEach(s => {
+        const beamAngle = s.phase % (Math.PI * 2);
+        const beamLength = Math.max(W, H) * 1.5;
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        for (let i = 0; i < 3; i++) {
+          ctx.fillStyle = `rgba(255,0,0,${0.1 - i * 0.025})`;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, beamLength, beamAngle - 0.3 + i * 0.05, beamAngle + 0.3 - i * 0.05);
+          ctx.closePath();
+          ctx.fill();
+        }
+        const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 60);
+        glow.addColorStop(0, `rgba(255,50,0,${0.6 + pulse * 0.3})`);
+        glow.addColorStop(1, 'rgba(255,0,0,0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, 60, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      const groundY = H * 0.88;
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.fillRect(0, groundY, W, H - groundY);
+
+      drawTank(W * 0.1, groundY, 1.0, 1);
+      drawTank(W * 0.9, groundY, 1.0, -1);
+
+      [0.03, 0.18, 0.28, 0.38, 0.62, 0.72, 0.82, 0.97].forEach(pos => {
+        drawSoldier(W * pos, groundY - 2, 1.2, pos < 0.5 ? 1 : -1);
+      });
+
+      const vignette = ctx.createRadialGradient(W/2, H/2, H*0.2, W/2, H/2, H*0.9);
+      vignette.addColorStop(0, 'rgba(0,0,0,0)');
+      vignette.addColorStop(1, 'rgba(0,0,0,0.75)');
+      ctx.fillStyle = vignette;
+      ctx.fillRect(0, 0, W, H);
+
+      t += 0.04;
+      requestAnimationFrame(animate);
+    }
+    animate();
+  </script>
+</body>
+</html>
